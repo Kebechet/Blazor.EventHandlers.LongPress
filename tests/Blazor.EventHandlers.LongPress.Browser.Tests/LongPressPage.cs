@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace Blazor.EventHandlers.LongPress.Browser.Tests;
 
 /// <summary>
-/// A page with one button and one of each kind of text field, which counts the longpress events and the button's clicks.
+/// A page with a button, text fields and other inputs, which counts the longpress events and the button's clicks.
 /// It starts the shipping JS initializer the way Blazor does, and that loads the shipping long-press-event.min.js.
 /// </summary>
 internal sealed class LongPressPage : IAsyncDisposable
@@ -17,6 +17,9 @@ internal sealed class LongPressPage : IAsyncDisposable
     public const string InputSelector = "#input";
     public const string TextAreaSelector = "#textarea";
     public const string EditableContentSelector = "#editable";
+    public const string ShadowRootInputSelector = "#shadow-input";
+    public const string CheckboxSelector = "#checkbox";
+    public const string DateInputSelector = "#date";
 
     private readonly IBrowserContext _browserContext;
     private readonly IPage _page;
@@ -32,7 +35,15 @@ internal sealed class LongPressPage : IAsyncDisposable
     /// Whether the longpress listener calls preventDefault, which tells the script to swallow the click that follows.
     /// </param>
     /// <param name="hasTouch">Whether the page runs on a touch device, where the script prevents contextmenu.</param>
-    public static async Task<LongPressPage> Open(IBrowser browser, bool shouldPreventDefault = false, bool hasTouch = false)
+    /// <param name="shouldPreventContextMenu">
+    /// Whether the page prevents contextmenu itself, where Blazor's @oncontextmenu:preventDefault does it: on the document,
+    /// in the bubble phase.
+    /// </param>
+    public static async Task<LongPressPage> Open(
+        IBrowser browser,
+        bool shouldPreventDefault = false,
+        bool hasTouch = false,
+        bool shouldPreventContextMenu = false)
     {
         var pageHtml = $$"""
             <!doctype html>
@@ -43,6 +54,9 @@ internal sealed class LongPressPage : IAsyncDisposable
             <input id="input" style="position:absolute;left:100px;top:250px;width:200px;height:40px">
             <textarea id="textarea" style="position:absolute;left:100px;top:300px;width:200px;height:40px"></textarea>
             <div id="editable" contenteditable="true" style="position:absolute;left:100px;top:350px;width:200px;height:40px"></div>
+            <div id="shadow-host" style="position:absolute;left:100px;top:400px"></div>
+            <input id="checkbox" type="checkbox" style="position:absolute;left:100px;top:450px;width:40px;height:40px">
+            <input id="date" type="date" style="position:absolute;left:100px;top:500px;width:200px;height:40px">
             <script>
                 window.longPressCount = 0;
                 window.clickCount = 0;
@@ -55,6 +69,11 @@ internal sealed class LongPressPage : IAsyncDisposable
                     }
                 });
                 target.addEventListener('click', () => window.clickCount++);
+                document.getElementById('shadow-host').attachShadow({ mode: 'open' }).innerHTML =
+                    '<input id="shadow-input" style="width:200px;height:40px">';
+                if ({{(shouldPreventContextMenu ? "true" : "false")}}) {
+                    document.addEventListener('contextmenu', e => e.preventDefault());
+                }
                 // Read in a later task, once every listener has had the event
                 window.addEventListener('contextmenu', e => setTimeout(() => window.isContextMenuPrevented = e.defaultPrevented), true);
             </script>

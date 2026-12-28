@@ -35,15 +35,14 @@ This package ships the script built from [upstream PR 57](https://github.com/joh
 ## Text fields keep their native menu (since 2.5.2.3)
 On a touch device the upstream script prevents every `contextmenu` event, so that the browser's own menu does not open over a long press. Android shows the Paste, Copy and Select all menu of a text field as the default action of that same event, so from 2.5.2 to 2.5.2.2 that menu never opened in any text field of the page. iOS raises no `contextmenu`, so it was not affected.
 
-The package's JS initializer now stops the event of a text field (a text `<input>`, a `<textarea>` or editable content) on the window, before it reaches the script. Everything else still has its `contextmenu` prevented.
-- A long press in a text field still raises `longpress`.
-- ⚠️ On a touch device your own `contextmenu` listener gets no event from a text field, unless it is a capture listener on the window.
+The package's JS initializer now ignores the script's `preventDefault` for a text field: a text `<input>`, a `<textarea>` or editable content. Everything else still has its `contextmenu` prevented.
+- Your own `@oncontextmenu` on a text field still runs, and `@oncontextmenu:preventDefault` still hides the native menu. Only a `preventDefault` from a capture listener on the `document` itself has no effect there.
 - `LongPressInATextField_OnATouchDevice_KeepsTheNativeMenu` in `tests/Blazor.EventHandlers.LongPress.Browser.Tests` fails if this breaks.
 
 ## ⚠️ Auto-initializers
 - In previous MAUI versions [JS initializers were not working](https://github.com/dotnet/maui/issues/15201). So if you dont see text "Registering LongPress.js" in your JS console then you have to register this event handler manually in your `index.html`. At the end after blazor script put this:
 ```
-<script defer src="_content/Kebechet.Blazor.EventHandlers.LongPress/LongPress.js"></script>
+<script defer src="_content/Kebechet.Blazor.EventHandlers.LongPress/long-press-event.min.js"></script>
 <script async>
 	window.onload = function () {
 		console.log("Registering LongPress.js");
@@ -71,7 +70,7 @@ The package's JS initializer now stops the event of a text field (a text `<input
 	};
 </script>
 ```
-- and then it should work as expected
+- and then it should work as expected, except that text fields have no native menu on Android: only the initializer brings it back
 
 ## Used resources
 - MSDN 

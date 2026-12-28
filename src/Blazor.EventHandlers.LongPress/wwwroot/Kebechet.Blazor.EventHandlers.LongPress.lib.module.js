@@ -7,7 +7,8 @@ export function afterWebStarted(blazor) {
 }
 
 export function beforeStart(options, extensions) {
-    window.addEventListener('contextmenu', keepNativeMenuOfTextField, true);
+    window.addEventListener('contextmenu', ignorePreventDefaultInTextField, true);
+    document.documentElement.addEventListener('contextmenu', restorePreventDefault, true);
 
     console.log("Injecting long-press-event.min.js");
 
@@ -42,23 +43,27 @@ export function afterStarted(blazor) {
 	});
 }
 
-// The <input> types a press activates or drags. Every other type edits text.
-const NON_TEXT_INPUT_TYPES = new Set(['button', 'submit', 'reset', 'image', 'checkbox', 'radio', 'file', 'color', 'range']);
+// The <input> types that edit text. The others are activated, dragged or open a picker.
+const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number']);
 
 /*
  * Android shows the Paste, Copy and Select all menu of a text field as the default action of the field's contextmenu
  * event. On a touch device long-press-event.min.js prevents every contextmenu, text fields included, from a capture
- * listener on the document, so that menu never opened. The window comes before the document in the capture phase, so
- * stopping the event here keeps it from that listener and leaves its default action alone.
+ * listener on the document, so that menu never opened.
  *
- * Without touch the script does not prevent the event, it only ends the press in progress, so it still gets it there.
+ * A captured event goes window, document, <html>. So preventDefault does nothing from here until restorePreventDefault,
+ * which is only while the document's capture listeners run. The event itself still reaches every listener, and the page's
+ * own @oncontextmenu:preventDefault works, because Blazor listens on the document in the bubble phase.
  */
-function keepNativeMenuOfTextField(event) {
-    const isTouch = 'ontouchstart' in window;
-
-    if (isTouch && isTextField(event.composedPath()[0])) {
-        event.stopPropagation();
+function ignorePreventDefaultInTextField(event) {
+    if (isTextField(event.composedPath()[0])) {
+        event.preventDefault = () => { };
     }
+}
+
+function restorePreventDefault(event) {
+    // Removes the event's own no-op, which uncovers the browser's method again
+    delete event.preventDefault;
 }
 
 function isTextField(element) {
@@ -66,5 +71,5 @@ function isTextField(element) {
         return true;
     }
 
-    return element.localName === 'input' && !NON_TEXT_INPUT_TYPES.has(element.type);
+    return element.localName === 'input' && TEXT_INPUT_TYPES.has(element.type);
 }

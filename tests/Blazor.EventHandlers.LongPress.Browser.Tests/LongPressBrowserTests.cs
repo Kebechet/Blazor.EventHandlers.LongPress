@@ -188,6 +188,7 @@ public class LongPressBrowserTests(BrowserFixture browserFixture) : IClassFixtur
     [InlineData(LongPressPage.InputSelector)]
     [InlineData(LongPressPage.TextAreaSelector)]
     [InlineData(LongPressPage.EditableContentSelector)]
+    [InlineData(LongPressPage.ShadowRootInputSelector)]
     public async Task LongPressInATextField_OnATouchDevice_KeepsTheNativeMenu(string selector)
     {
         // Arrange
@@ -201,14 +202,34 @@ public class LongPressBrowserTests(BrowserFixture browserFixture) : IClassFixtur
     }
 
     /// <summary>Anywhere else the browser's own menu would open over the long press.</summary>
-    [Fact]
-    public async Task LongPressOutsideATextField_OnATouchDevice_ShowsNoNativeMenu()
+    [Theory]
+    [InlineData(LongPressPage.ButtonSelector)]
+    [InlineData(LongPressPage.CheckboxSelector)]
+    [InlineData(LongPressPage.DateInputSelector)]
+    public async Task LongPressOutsideATextField_OnATouchDevice_ShowsNoNativeMenu(string selector)
     {
         // Arrange
         await using var page = await LongPressPage.Open(browserFixture.GetBrowser(BrowserFixture.Chromium), hasTouch: true);
 
         // Act
-        var isContextMenuPrevented = await page.IsContextMenuPrevented(LongPressPage.ButtonSelector);
+        var isContextMenuPrevented = await page.IsContextMenuPrevented(selector);
+
+        // Assert
+        isContextMenuPrevented.ShouldBeTrue();
+    }
+
+    /// <summary>Only the script's preventDefault is ignored: the page still gets the event and can hide the menu.</summary>
+    [Fact]
+    public async Task LongPressInATextField_PreventedByThePage_ShowsNoNativeMenu()
+    {
+        // Arrange
+        await using var page = await LongPressPage.Open(
+            browserFixture.GetBrowser(BrowserFixture.Chromium),
+            hasTouch: true,
+            shouldPreventContextMenu: true);
+
+        // Act
+        var isContextMenuPrevented = await page.IsContextMenuPrevented(LongPressPage.InputSelector);
 
         // Assert
         isContextMenuPrevented.ShouldBeTrue();
