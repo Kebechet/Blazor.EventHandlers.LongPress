@@ -7,6 +7,9 @@ export function afterWebStarted(blazor) {
 }
 
 export function beforeStart(options, extensions) {
+    window.addEventListener('contextmenu', ignorePreventDefaultInTextField, true);
+    document.documentElement.addEventListener('contextmenu', restorePreventDefault, true);
+
     console.log("Injecting long-press-event.min.js");
 
 	var element = document.createElement('script');
@@ -38,4 +41,35 @@ export function afterStarted(blazor) {
 			};
 		}
 	});
+}
+
+// The <input> types that edit text. The others are activated, dragged or open a picker.
+const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number']);
+
+/*
+ * Android shows the Paste, Copy and Select all menu of a text field as the default action of the field's contextmenu
+ * event. On a touch device long-press-event.min.js prevents every contextmenu, text fields included, from a capture
+ * listener on the document, so that menu never opened.
+ *
+ * A captured event goes window, document, <html>. So preventDefault does nothing from here until restorePreventDefault,
+ * which is only while the document's capture listeners run. The event itself still reaches every listener, and the page's
+ * own @oncontextmenu:preventDefault works, because Blazor listens on the document in the bubble phase.
+ */
+function ignorePreventDefaultInTextField(event) {
+    if (isTextField(event.composedPath()[0])) {
+        event.preventDefault = () => { };
+    }
+}
+
+function restorePreventDefault(event) {
+    // Removes the event's own no-op, which uncovers the browser's method again
+    delete event.preventDefault;
+}
+
+function isTextField(element) {
+    if (element.isContentEditable || element.localName === 'textarea') {
+        return true;
+    }
+
+    return element.localName === 'input' && TEXT_INPUT_TYPES.has(element.type);
 }

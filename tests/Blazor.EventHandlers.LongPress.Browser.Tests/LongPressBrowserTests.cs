@@ -179,4 +179,80 @@ public class LongPressBrowserTests(BrowserFixture browserFixture) : IClassFixtur
         var longPressCount = await page.GetLongPressCount();
         longPressCount.ShouldBe(1);
     }
+
+    /// <summary>
+    /// On a touch device the script prevents every contextmenu, and Android shows a text field's Paste, Copy and Select
+    /// all menu as that event's default action. Chromium only: it is Android's engine, and iOS raises no contextmenu.
+    /// </summary>
+    [Theory]
+    [InlineData(LongPressPage.InputSelector)]
+    [InlineData(LongPressPage.TextAreaSelector)]
+    [InlineData(LongPressPage.EditableContentSelector)]
+    [InlineData(LongPressPage.ShadowRootInputSelector)]
+    public async Task LongPressInATextField_OnATouchDevice_KeepsTheNativeMenu(string selector)
+    {
+        // Arrange
+        await using var page = await LongPressPage.Open(browserFixture.GetBrowser(BrowserFixture.Chromium), hasTouch: true);
+
+        // Act
+        var isContextMenuPrevented = await page.IsContextMenuPrevented(selector);
+
+        // Assert
+        isContextMenuPrevented.ShouldBeFalse();
+    }
+
+    /// <summary>Anywhere else the browser's own menu would open over the long press.</summary>
+    [Theory]
+    [InlineData(LongPressPage.ButtonSelector)]
+    [InlineData(LongPressPage.CheckboxSelector)]
+    [InlineData(LongPressPage.DateInputSelector)]
+    public async Task LongPressOutsideATextField_OnATouchDevice_ShowsNoNativeMenu(string selector)
+    {
+        // Arrange
+        await using var page = await LongPressPage.Open(browserFixture.GetBrowser(BrowserFixture.Chromium), hasTouch: true);
+
+        // Act
+        var isContextMenuPrevented = await page.IsContextMenuPrevented(selector);
+
+        // Assert
+        isContextMenuPrevented.ShouldBeTrue();
+    }
+
+    /// <summary>Only the script's preventDefault is ignored: the page still gets the event and can hide the menu.</summary>
+    [Fact]
+    public async Task LongPressInATextField_PreventedByThePage_ShowsNoNativeMenu()
+    {
+        // Arrange
+        await using var page = await LongPressPage.Open(
+            browserFixture.GetBrowser(BrowserFixture.Chromium),
+            hasTouch: true,
+            shouldPreventContextMenu: true);
+
+        // Act
+        var isContextMenuPrevented = await page.IsContextMenuPrevented(LongPressPage.InputSelector);
+
+        // Assert
+        isContextMenuPrevented.ShouldBeTrue();
+    }
+
+    /// <summary>Without touch the script ends the press on contextmenu, so a text field's event has to reach it.</summary>
+    [Theory]
+    [InlineData(BrowserFixture.Chromium)]
+    [InlineData(BrowserFixture.WebKit)]
+    public async Task ContextMenuInATextField_WithoutTouch_EndsTheLongPress(string browserName)
+    {
+        // Arrange
+        await using var page = await LongPressPage.Open(browserFixture.GetBrowser(browserName));
+        await page.MoveTo(LongPressPage.InputSelector);
+
+        // Act
+        await page.Press();
+        await page.DispatchContextMenu(LongPressPage.InputSelector);
+        await page.ReleaseAfter(_longHold);
+        await Task.Delay(_settleDuration);
+
+        // Assert
+        var longPressCount = await page.GetLongPressCount();
+        longPressCount.ShouldBe(0);
+    }
 }
