@@ -21,8 +21,8 @@
 		<DebugSymbols>true</DebugSymbols>
 		<DebugType>embedded</DebugType>
 		<PackageIcon>icon.png</PackageIcon>
-		<Version>2.5.2.2</Version>
-		<PackageReleaseNotes>Fixed: a press held for the delay but released before the script's timer caught up raised no longpress (with ShortClick, neither a click nor a long press happened). The release now raises it, measured by the events' own timestamps. Patch from https://github.com/john-doherty/long-press-event/pull/57, removed with the upstream release that contains it.</PackageReleaseNotes>
+		<Version>2.5.2.3</Version>
+		<PackageReleaseNotes>Fixed: on Android a long press in a text field showed no Paste, Copy and Select all menu (since 2.5.2), because the script prevents every contextmenu event on touch devices. Text fields keep their native menu now.</PackageReleaseNotes>
 	</PropertyGroup>
 
 	<ItemGroup>
