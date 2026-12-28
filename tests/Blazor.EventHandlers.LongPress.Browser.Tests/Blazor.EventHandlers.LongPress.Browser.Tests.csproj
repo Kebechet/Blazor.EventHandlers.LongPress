@@ -19,9 +19,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The browser runs the shipping script, never a copy that could drift from it. -->
+    <!-- The browser runs the shipping scripts, never copies that could drift from them. -->
     <Content Include="..\..\src\Blazor.EventHandlers.LongPress\wwwroot\long-press-event.min.js"
              Link="BrowserAssets\long-press-event.min.js"
+             CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\Blazor.EventHandlers.LongPress\wwwroot\Kebechet.Blazor.EventHandlers.LongPress.lib.module.js"
+             Link="BrowserAssets\Kebechet.Blazor.EventHandlers.LongPress.lib.module.js"
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
